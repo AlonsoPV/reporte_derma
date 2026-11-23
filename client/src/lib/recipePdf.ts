@@ -36,42 +36,42 @@ export async function buildRecipePdf(context: PdfContext, lines: PdfLine[]) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const pageWidth = 595;
-  const pageHeight = 842;
-  const margin = 48;
-  const maxWidth = pageWidth - margin * 2;
+  const mm = (value: number) => (value / 25.4) * 72;
+  const pageWidth = mm(200);
+  const pageHeight = mm(200);
+  const marginX = mm(15);
+  const marginTop = mm(54);
+  const marginBottom = mm(50);
+  const maxWidth = pageWidth - marginX * 2;
   let page = doc.addPage([pageWidth, pageHeight]);
-  let y = pageHeight - margin;
+  let y = pageHeight - marginTop;
 
   const ensure = (height: number) => {
-    if (y - height >= margin) return;
+    if (y - height >= marginBottom) return;
     page = doc.addPage([pageWidth, pageHeight]);
-    y = pageHeight - margin;
+    y = pageHeight - marginTop;
   };
 
   const draw = (text: string, size: number, used = font, color = rgb(0.11, 0.16, 0.2)) => {
     const rows = wrap(text, (value) => used.widthOfTextAtSize(value, size), maxWidth);
     for (const row of rows) {
       ensure(size + 6);
-      page.drawText(row, { x: margin, y: y - size, size, font: used, color });
+      page.drawText(row, { x: marginX, y: y - size, size, font: used, color });
       y -= size + 4;
     }
   };
 
-  draw('Recomendaciones', 20, bold, rgb(0.12, 0.43, 0.42));
+  draw(context.patientName || '—', 12, bold);
+  draw(context.dateLabel, 10);
   y -= 6;
-  draw(`Paciente: ${context.patientName || '—'}`, 12);
-  draw(`Fecha: ${context.dateLabel}`, 12);
-  if (context.doctorName) draw(`Doctor: ${context.doctorName}`, 12);
-  y -= 10;
 
   for (const line of lines) {
-    ensure(48);
-    draw(line.category.toUpperCase(), 9, bold, rgb(0.36, 0.42, 0.45));
-    draw(line.productName, 14, bold);
-    draw(`Forma de uso. ${line.usage}`, 11);
-    draw(line.recommendation, 11);
-    y -= 10;
+    ensure(36);
+    if (line.category) draw(line.category.toUpperCase(), 8, bold, rgb(0.36, 0.42, 0.45));
+    draw(line.productName, 12, bold);
+    draw(`Forma de uso. ${line.usage}`, 10);
+    draw(line.recommendation, 10);
+    y -= 6;
   }
 
   return doc.save();

@@ -41,21 +41,25 @@ function printRecipe(context: RecipeContext, lines: RecipeLine[]) {
   <meta charset="utf-8" />
   <title>Receta ${escapeHtml(context.patientName || 'paciente')}</title>
   <style>
-    body { font-family: Georgia, "Times New Roman", serif; color: #1c2b33; margin: 32px; }
-    header { border-bottom: 2px solid #1f6f6a; padding-bottom: 12px; margin-bottom: 20px; }
-    h1 { font-size: 22px; margin: 0 0 8px; }
-    .meta { margin: 0; font-size: 14px; line-height: 1.5; }
-    article { break-inside: avoid; margin: 0 0 16px; }
-    .category { margin: 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #5c6b73; }
-    h2 { margin: 2px 0 6px; font-size: 16px; }
-    p { margin: 0 0 6px; font-size: 14px; line-height: 1.45; }
+    @page { size: 20cm 20cm; margin: 5.4cm 1.5cm 5cm; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      color: #1c2b33;
+    }
+    header { margin-bottom: 8px; }
+    h1 { display: none; }
+    .meta { margin: 0 0 8px; font-size: 12px; line-height: 1.35; }
+    article { break-inside: avoid; margin: 0 0 8px; }
+    .category { margin: 0; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: #5c6b73; }
+    h2 { margin: 1px 0 3px; font-size: 13px; }
+    p { margin: 0 0 3px; font-size: 11px; line-height: 1.3; }
   </style>
 </head>
 <body>
   <header>
     <h1>Recomendaciones</h1>
-    <p class="meta">Paciente: ${escapeHtml(context.patientName || '—')}<br />
-    Fecha: ${escapeHtml(context.dateLabel)}${context.doctorName ? `<br />Doctor: ${escapeHtml(context.doctorName)}` : ''}</p>
+    <p class="meta">${escapeHtml(context.patientName || '—')}<br />${escapeHtml(context.dateLabel)}</p>
   </header>
   ${items}
 </body>
