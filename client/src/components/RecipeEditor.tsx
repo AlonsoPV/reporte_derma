@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RECIPE_BRANDS, categoriesForBrand, findRecipeProduct, searchRecipeProducts, type RecipeProduct } from '@shared/recipes';
 import { getRecipeProductPref, saveRecipeProductPref } from '../lib/recipeProductPrefs';
-import { isDesktopBrowser, whatsappChatUrl } from '../lib/whatsapp';
+import { printRecipe } from '../lib/recipePrint';
+import { formatRecipeWhatsAppText, isDesktopBrowser, whatsappChatUrl } from '../lib/whatsapp';
 import { downloadRecipePdf, recipePdfFile, shareRecipeFile, shareRecipePdf } from '../lib/recipePdf';
 
 export type RecipeLine = {
@@ -18,79 +19,6 @@ export type RecipeContext = {
   doctorName?: string | null;
   dateLabel: string;
 };
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function printRecipe(context: RecipeContext, lines: RecipeLine[]) {
-  const items = lines.map((line) => `
-    <article>
-      <p class="category">${escapeHtml(line.category)}</p>
-      <h2>${escapeHtml(line.productName)}</h2>
-      <p><strong>Forma de uso.</strong> ${escapeHtml(line.usage)}</p>
-      <p>${escapeHtml(line.recommendation)}</p>
-    </article>
-  `).join('');
-  const html = `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <title>Receta ${escapeHtml(context.patientName || 'paciente')}</title>
-  <style>
-    @page { size: 20cm 20cm; margin: 1.5cm; }
-    @page :first { margin: 5.4cm 1.5cm 5cm; }
-    html, body { margin: 0; padding: 0; }
-    body {
-      font-family: Georgia, "Times New Roman", serif;
-      color: #1c2b33;
-    }
-    header { margin-bottom: 8px; }
-    h1 { display: none; }
-    .meta { margin: 0 0 8px; font-size: 12px; line-height: 1.35; }
-    article { break-inside: avoid; margin: 0 0 8px; }
-    .category { margin: 0; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: #5c6b73; }
-    h2 { margin: 1px 0 3px; font-size: 13px; }
-    p { margin: 0 0 3px; font-size: 11px; line-height: 1.3; }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>Recomendaciones</h1>
-    <p class="meta">${escapeHtml(context.patientName || '—')}<br />${escapeHtml(context.dateLabel)}</p>
-  </header>
-  ${items}
-</body>
-</html>`;
-  const frame = document.createElement('iframe');
-  frame.setAttribute('title', 'Receta');
-  frame.style.position = 'fixed';
-  frame.style.right = '0';
-  frame.style.bottom = '0';
-  frame.style.width = '0';
-  frame.style.height = '0';
-  frame.style.border = '0';
-  document.body.appendChild(frame);
-  const doc = frame.contentDocument;
-  if (!doc) {
-    frame.remove();
-    return;
-  }
-  doc.open();
-  doc.write(html);
-  doc.close();
-  const run = () => {
-    frame.contentWindow?.focus();
-    frame.contentWindow?.print();
-    window.setTimeout(() => frame.remove(), 1000);
-  };
-  if (frame.contentWindow?.document.readyState === 'complete') run();
-  else frame.onload = run;
-}
 
 export function RecipeEditor({
   lines,
@@ -416,16 +344,16 @@ export function RecipeEditor({
               onClick={() => {
                 setShareNote('');
                 if (isDesktopBrowser()) {
-                  // The Mac/Windows share sheet has no WhatsApp entry: open the chat directly and save the PDF to attach.
-                  const chatText = `Recomendaciones para ${context.patientName || 'el paciente'}. Te envío el PDF adjunto.`;
+                  // The Mac/Windows share sheet has no WhatsApp entry: send the full recipe as text and also save the PDF.
+                  const chatText = formatRecipeWhatsAppText(context, lines);
                   window.open(whatsappChatUrl(context.phone, chatText), '_blank', 'noopener');
                   void downloadRecipePdf(context, lines)
                     .then(() => setShareNote(
                       context.phone
-                        ? `Se abrió WhatsApp con ${context.phone} y se guardó el PDF en Descargas. Arrástralo o adjúntalo en el chat.`
-                        : 'Se abrió WhatsApp y se guardó el PDF en Descargas. Arrástralo o adjúntalo en el chat.',
+                        ? `Se abrió WhatsApp con ${context.phone} con la receta completa en texto y se descargó el PDF por si deseas adjuntarlo.`
+                        : 'Se abrió WhatsApp con la receta completa en texto y se descargó el PDF por si deseas adjuntarlo.',
                     ))
-                    .catch(() => setShareNote('No se pudo guardar el PDF.'));
+                    .catch(() => setShareNote('Se abrió WhatsApp con la receta en texto, pero no se pudo guardar el PDF.'));
                   return;
                 }
                 setSharing(true);
