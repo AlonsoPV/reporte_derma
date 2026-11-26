@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RECIPE_BRANDS, categoriesForBrand, findRecipeProduct, searchRecipeProducts, type RecipeProduct } from '@shared/recipes';
 import { getRecipeProductPref, saveRecipeProductPref } from '../lib/recipeProductPrefs';
+import { isDesktopBrowser, whatsappChatUrl } from '../lib/whatsapp';
 import { downloadRecipePdf, recipePdfFile, shareRecipeFile, shareRecipePdf } from '../lib/recipePdf';
 
 export type RecipeLine = {
@@ -41,7 +42,8 @@ function printRecipe(context: RecipeContext, lines: RecipeLine[]) {
   <meta charset="utf-8" />
   <title>Receta ${escapeHtml(context.patientName || 'paciente')}</title>
   <style>
-    @page { size: 20cm 20cm; margin: 5.4cm 1.5cm 5cm; }
+    @page { size: 20cm 20cm; margin: 1.5cm; }
+    @page :first { margin: 5.4cm 1.5cm 5cm; }
     html, body { margin: 0; padding: 0; }
     body {
       font-family: Georgia, "Times New Roman", serif;
@@ -413,6 +415,19 @@ export function RecipeEditor({
               disabled={sharing}
               onClick={() => {
                 setShareNote('');
+                if (isDesktopBrowser()) {
+                  // The Mac/Windows share sheet has no WhatsApp entry: open the chat directly and save the PDF to attach.
+                  const chatText = `Recomendaciones para ${context.patientName || 'el paciente'}. Te envío el PDF adjunto.`;
+                  window.open(whatsappChatUrl(context.phone, chatText), '_blank', 'noopener');
+                  void downloadRecipePdf(context, lines)
+                    .then(() => setShareNote(
+                      context.phone
+                        ? `Se abrió WhatsApp con ${context.phone} y se guardó el PDF en Descargas. Arrástralo o adjúntalo en el chat.`
+                        : 'Se abrió WhatsApp y se guardó el PDF en Descargas. Arrástralo o adjúntalo en el chat.',
+                    ))
+                    .catch(() => setShareNote('No se pudo guardar el PDF.'));
+                  return;
+                }
                 setSharing(true);
                 const file = readyFile.current;
                 const done = (result: 'shared' | 'downloaded') => {

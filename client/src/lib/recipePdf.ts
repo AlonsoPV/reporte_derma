@@ -40,16 +40,19 @@ export async function buildRecipePdf(context: PdfContext, lines: PdfLine[]) {
   const pageWidth = mm(200);
   const pageHeight = mm(200);
   const marginX = mm(15);
-  const marginTop = mm(54);
-  const marginBottom = mm(50);
+  const firstMarginTop = mm(54);
+  const firstMarginBottom = mm(50);
+  const backMargin = mm(15);
   const maxWidth = pageWidth - marginX * 2;
   let page = doc.addPage([pageWidth, pageHeight]);
-  let y = pageHeight - marginTop;
+  let y = pageHeight - firstMarginTop;
+  let currentMarginBottom = firstMarginBottom;
 
   const ensure = (height: number) => {
-    if (y - height >= marginBottom) return;
+    if (y - height >= currentMarginBottom) return;
     page = doc.addPage([pageWidth, pageHeight]);
-    y = pageHeight - marginTop;
+    y = pageHeight - backMargin;
+    currentMarginBottom = backMargin;
   };
 
   const draw = (text: string, size: number, used = font, color = rgb(0.11, 0.16, 0.2)) => {
